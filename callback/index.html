@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SellerSync Hub — 授权回调</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #010101; color: #fff; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 560px; background: #161616;
+    border: 1px solid #2a2a2a; border-radius: 16px; padding: 32px 28px;
+  }
+  .logo {
+    font-size: 22px; font-weight: 800; margin-bottom: 6px;
+    background: linear-gradient(90deg, #25F4EE, #FE2C55);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { color: #9a9a9a; font-size: 14px; margin-bottom: 24px; }
+  .label { font-size: 13px; color: #9a9a9a; margin-bottom: 8px; }
+  .code-box {
+    background: #010101; border: 1px solid #333; border-radius: 10px;
+    padding: 16px; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 15px; word-break: break-all; line-height: 1.6; margin-bottom: 16px;
+  }
+  .code-box.empty { color: #666; font-family: inherit; font-size: 14px; }
+  button {
+    width: 100%; padding: 13px; border: 0; border-radius: 10px;
+    font-size: 15px; font-weight: 700; cursor: pointer; color: #fff;
+    background: linear-gradient(90deg, #25F4EE, #FE2C55);
+  }
+  button:active { opacity: .85; }
+  button:disabled { opacity: .4; cursor: default; }
+  .hint { margin-top: 16px; font-size: 13px; color: #9a9a9a; line-height: 1.7; }
+  .hint b { color: #ddd; }
+  .error { color: #FE2C55; font-size: 14px; line-height: 1.7; }
+  .ok { color: #25F4EE; font-size: 14px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">SellerSync Hub</div>
+  <div class="sub">TikTok Shop 授权回调</div>
+  <div id="content"></div>
+</div>
+<script>
+  var params = new URLSearchParams(window.location.search);
+  var code = params.get('code');
+  var state = params.get('state');
+  var error = params.get('error');
+  var errorDesc = params.get('error_description');
+  var el = document.getElementById('content');
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  if (error) {
+    el.innerHTML = '<div class="label">授权失败</div>'
+      + '<div class="error">' + esc(error) + (errorDesc ? '<br>' + esc(errorDesc) : '') + '</div>'
+      + '<div class="hint">请回到 TikTok Shop 重新授权，或检查应用配置。</div>';
+  } else if (code) {
+    el.innerHTML = '<div class="ok">授权成功，授权码如下（一次性，30 分钟内有效）：</div>'
+      + '<div class="label">Authorization Code</div>'
+      + '<div class="code-box" id="code">' + esc(code) + '</div>'
+      + '<button id="copyBtn" type="button">复制授权码</button>'
+      + '<div class="hint">把上面这个码复制回 SellerSync Hub，完成店铺授权。'
+      + (state ? '<br>State：<b>' + esc(state) + '</b>' : '')
+      + '<br>这个码只能用一次，过期了就重新走一遍授权。</div>';
+    document.getElementById('copyBtn').addEventListener('click', function () {
+      var btn = this;
+      function done() { btn.textContent = '已复制'; setTimeout(function () { btn.textContent = '复制授权码'; }, 2000); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done, function () { fallback(); });
+      } else { fallback(); }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = code; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = '复制失败，请手动选中复制'; }
+        document.body.removeChild(ta);
+      }
+    });
+  } else {
+    el.innerHTML = '<div class="label">Authorization Code</div>'
+      + '<div class="code-box empty">这里还没有授权码。</div>'
+      + '<div class="hint">这是 SellerSync Hub 的授权回调页。卖家在 TikTok Shop 点了授权之后，TikTok 会自动带一个授权码跳回这里，到时这个页面会显示出来，直接复制就行。</div>';
+  }
+</script>
+</body>
+</html>
